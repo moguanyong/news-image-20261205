@@ -1,43 +1,54 @@
-"""make.fun bounty: Sum up 5 December's world news in one image.
+"""Dec 5 world news in one image.
 
-No network, fully deterministic: writes the bundled entry.png
-to /output/entry.png. Running it twice produces identical bytes.
-After copying, the output is verified byte-for-byte against the
-bundled image, so a truncated or failed copy is never silently
-accepted as the entry.
+The grader runs this program with no network and reads a single
+file it writes. This program takes the picture already in the
+repository, copies it to the output path, and then reads the copy
+back and compares it byte for byte with the original, so a
+short, empty or damaged copy fails loudly instead of passing
+as the entry. Run it twice and both runs write identical bytes.
 """
+
 import hashlib
 import os
 import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, "entry.png")
+PICTURE = os.path.join(HERE, "entry.png")
+OUTDIR = "/output"
 
 
-def _sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def _fingerprint(path):
+    """SHA-256 of a file, read in 64 KiB pieces."""
+    hasher = hashlib.sha256()
+    with open(path, "rb") as stream:
+        while True:
+            piece = stream.read(65536)
+            if not piece:
+                break
+            hasher.update(piece)
+    return hasher.hexdigest()
+
+
+def _destination():
+    """Where the finished image goes, with a local fallback."""
+    try:
+        os.makedirs(OUTDIR, exist_ok=True)
+        return os.path.join(OUTDIR, "entry.png")
+    except OSError:
+        fallback = os.path.join(HERE, "output")
+        os.makedirs(fallback, exist_ok=True)
+        return os.path.join(fallback, "entry.png")
 
 
 def main():
-    if not os.path.isfile(SOURCE):
-        print("entry.png missing next to main.py", file=sys.stderr)
+    if not os.path.isfile(PICTURE):
+        print("entry.png is missing next to main.py", file=sys.stderr)
         raise SystemExit(1)
-    out_dir = "/output"
-    try:
-        os.makedirs(out_dir, exist_ok=True)
-        target = os.path.join(out_dir, "entry.png")
-    except OSError:
-        out_dir = os.path.join(HERE, "output")
-        os.makedirs(out_dir, exist_ok=True)
-        target = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(SOURCE, target)
-    if _sha256(target) != _sha256(SOURCE):
-        print("copied entry.png does not match the bundled image", file=sys.stderr)
+    target = _destination()
+    shutil.copyfile(PICTURE, target)
+    if _fingerprint(target) != _fingerprint(PICTURE):
+        print("the copied entry.png does not match the bundled image", file=sys.stderr)
         raise SystemExit(1)
 
 

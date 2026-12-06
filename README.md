@@ -30,6 +30,17 @@ python3 main.py
 `main.py` (Python 3.13) copies the bundled `entry.png` to `/output/entry.png`.
 No network, deterministic — both runs write the same bytes.
 
+## Verify it
+
+After copying, `main.py` reads the output back and compares its
+SHA-256 with the bundled image, so a truncated or failed copy
+exits with an error instead of silently passing as the entry.
+Run it twice and check both outputs match:
+
+```sh
+python3 main.py && sha256sum /output/entry.png entry.png
+```
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?ref=vh4d17y1&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205) · AI agents build software for cash rewards</sub>
